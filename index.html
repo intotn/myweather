@@ -6,6 +6,14 @@
   <title>Thời Tiết • Đa Mô Hình (ECMWF / GFS / ICON / UKMO / CMA)</title>
   <!-- Favicon (Bộ biểu tượng 1) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060b16'/%3E%3Ccircle cx='39' cy='23' r='8' fill='none' stroke='%23f59e0b' stroke-width='2.6'/%3E%3Cpath d='M39 10v3M39 33v3M26 23h3M49 23h3M30 14l2 2M46 30l2 2M48 14l-2 2' stroke='%23f59e0b' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M19 44h23a9 9 0 0 0 1-17.9A12 12 0 0 0 20.5 29 7.5 7.5 0 0 0 19 44Z' fill='%23060b16' stroke='%23f1f5f9' stroke-width='2.8' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <!-- PWA Support (Cài như App toàn màn hình trên điện thoại) -->
+  <meta name="theme-color" content="#060b16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Thời Tiết" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23060b16'/%3E%3Ccircle cx='110' cy='65' r='22' fill='none' stroke='%23f59e0b' stroke-width='7'/%3E%3Cpath d='M54 124h64a25 25 0 0 0 3-50A34 34 0 0 0 58 82a21 21 0 0 0-4 42Z' fill='%23060b16' stroke='%23f1f5f9' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Th%E1%BB%9Di%20Ti%E1%BA%BFt%20%C4%90a%20M%C3%B4%20H%C3%ACnh%22%2C%22short_name%22%3A%22Th%E1%BB%9Di%20Ti%E1%BA%BFt%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23060b16%22%2C%22theme_color%22%3A%22%23060b16%22%7D" />
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js CDN (Cloudflare chính + jsDelivr dự phòng) -->
@@ -162,6 +170,15 @@
     <!-- Main Dashboard Content -->
     <main id="dashboard" class="hidden space-y-5">
 
+      <!-- Daily Briefing: Bản tin tóm tắt nhanh đầu ngày -->
+      <section class="glass rounded-3xl px-5 py-3.5 border border-sky-400/20 bg-gradient-to-r from-sky-950/35 via-slate-900/50 to-indigo-950/35 flex items-start gap-3">
+        <span class="text-xl shrink-0 mt-0.5">📋</span>
+        <div class="min-w-0">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Tóm tắt nhanh hôm nay</div>
+          <p id="daily-briefing" class="text-xs sm:text-sm text-slate-200 mt-0.5 leading-relaxed">Đang tổng hợp bản tin thời tiết &amp; chất lượng không khí...</p>
+        </div>
+      </section>
+
       <!-- Section 1: Hero Current Weather + 6 Key Metrics (V1 Exact Grid) -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Current Weather Hero Card -->
@@ -187,8 +204,16 @@
           </div>
         </div>
 
-        <!-- 6 Detailed Metric Cards (Nhiệt độ, Mưa, Độ ẩm, Gió, Áp suất, UV) -->
+        <!-- 6 Detailed Metric Cards (Ưu tiên Mưa, Độ ẩm, AQI/PM2.5, Gió, Điểm sương, Áp suất/UV) -->
         <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div class="glass rounded-3xl p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
+              <span>Mưa (24h tới)</span><span>🌧️</span>
+            </div>
+            <div id="m-rain-prob" class="text-2xl sm:text-3xl font-bold text-white mt-2">--%</div>
+            <div id="m-rain-mm" class="text-xs text-slate-400 mt-1">Tổng mưa: -- mm</div>
+          </div>
+
           <div class="glass rounded-3xl p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
               <span>Độ ẩm</span><span>💧</span>
@@ -197,12 +222,15 @@
             <div id="m-humidity-sub" class="text-xs text-slate-400 mt-1">--</div>
           </div>
 
-          <div class="glass rounded-3xl p-4 flex flex-col justify-between">
+          <div class="glass rounded-3xl p-4 flex flex-col justify-between border border-slate-700/60" id="aqi-card">
             <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
-              <span>Điểm sương</span><span>🌫️</span>
+              <span>Chất lượng KK (AQI)</span><span id="m-aqi-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
             </div>
-            <div id="m-dewpoint" class="text-2xl sm:text-3xl font-bold text-white mt-2">--°</div>
-            <div id="m-dewpoint-sub" class="text-xs text-slate-400 mt-1">--</div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <span id="m-aqi" class="text-2xl sm:text-3xl font-bold text-white">--</span>
+              <span id="m-aqi-label" class="text-xs font-semibold text-emerald-300">--</span>
+            </div>
+            <div id="m-aqi-sub" class="text-xs text-slate-400 mt-1">PM2.5: -- µg/m³</div>
           </div>
 
           <div class="glass rounded-3xl p-4 flex flex-col justify-between">
@@ -215,26 +243,18 @@
 
           <div class="glass rounded-3xl p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
-              <span>Mưa (24h tới)</span><span>🌧️</span>
+              <span>Điểm sương</span><span>🌫️</span>
             </div>
-            <div id="m-rain-prob" class="text-2xl sm:text-3xl font-bold text-white mt-2">--%</div>
-            <div id="m-rain-mm" class="text-xs text-slate-400 mt-1">Tổng mưa: -- mm</div>
+            <div id="m-dewpoint" class="text-2xl sm:text-3xl font-bold text-white mt-2">--°</div>
+            <div id="m-dewpoint-sub" class="text-xs text-slate-400 mt-1">--</div>
           </div>
 
           <div class="glass rounded-3xl p-4 flex flex-col justify-between">
             <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
-              <span>Áp suất</span><span>🧭</span>
+              <span>Áp suất &amp; UV</span><span>🧭</span>
             </div>
-            <div id="m-pressure" class="text-2xl sm:text-3xl font-bold text-white mt-2">--</div>
-            <div id="m-pressure-sub" class="text-xs text-slate-400 mt-1">hPa</div>
-          </div>
-
-          <div class="glass rounded-3xl p-4 flex flex-col justify-between">
-            <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
-              <span>Chỉ số UV</span><span>☀️</span>
-            </div>
-            <div id="m-uv" class="text-2xl sm:text-3xl font-bold text-white mt-2">--</div>
-            <div id="m-uv-sub" class="text-xs text-slate-400 mt-1">--</div>
+            <div id="m-pressure" class="text-2xl sm:text-3xl font-bold text-white mt-2">-- <span class="text-xs font-normal text-slate-400">hPa</span></div>
+            <div id="m-uv-sub" class="text-xs text-slate-400 mt-1">UV: --</div>
           </div>
         </div>
       </section>
@@ -255,6 +275,17 @@
           </div>
         </div>
         <div id="hazard-alerts" class="space-y-2.5"></div>
+        <!-- Flood & River Discharge Mini-Bar (Open-Meteo Flood API) -->
+        <div id="flood-info" class="glass-soft rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="text-base">🌊</span>
+            <div>
+              <span class="font-semibold text-slate-200">Nguy cơ ngập úng &amp; Lưu lượng sông (7 ngày): </span>
+              <span id="flood-desc" class="text-slate-400">Đang phân tích dữ liệu thuỷ văn...</span>
+            </div>
+          </div>
+          <span id="flood-badge" class="self-start sm:self-auto text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border bg-emerald-500/20 text-emerald-300 border-emerald-400/30 shrink-0">--</span>
+        </div>
       </section>
 
       <!-- Section 3: 24-Hour Detailed Forecast (Horizontal Scroll V1 Style) -->
@@ -277,9 +308,10 @@
             </h2>
             <p class="text-xs text-slate-400 mt-0.5">Theo dõi mây mưa trực tiếp (RainViewer) và bản đồ bão/gió (ECMWF)</p>
           </div>
-          <div class="inline-flex p-1 rounded-2xl bg-slate-900/80 border border-slate-700/60 self-start sm:self-auto">
-            <button id="tab-radar-live" onclick="switchRadarTab('live')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition bg-sky-500/25 text-sky-200">🌧️ Radar Mưa</button>
-            <button id="tab-radar-windy" onclick="switchRadarTab('windy')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200">🌀 Gió / Bão (ECMWF)</button>
+          <div class="inline-flex p-1 rounded-2xl bg-slate-900/80 border border-slate-700/60 self-start sm:self-auto flex-wrap">
+            <button id="tab-radar-live" onclick="switchRadarTab('live')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-sky-500/25 text-sky-200">🌧️ Radar Mưa</button>
+            <button id="tab-radar-sat" onclick="switchRadarTab('sat')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200">🛰️ Mây Vệ tinh</button>
+            <button id="tab-radar-windy" onclick="switchRadarTab('windy')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200">🌀 Gió / Bão (ECMWF)</button>
           </div>
         </div>
 
@@ -375,7 +407,7 @@
               <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
                 <span>🏃</span> Chạy bộ &amp; Thể thao ngoài trời
               </h2>
-              <p class="text-xs text-slate-400 mt-0.5">Đánh giá theo Nhiệt độ, Điểm sương (độ oi), Mưa, Gió &amp; UV</p>
+              <p class="text-xs text-slate-400 mt-0.5">Đánh giá theo Nhiệt độ, Điểm sương, AQI (Bụi mịn), Mưa, Gió &amp; UV</p>
             </div>
             <div class="text-right shrink-0">
               <div class="flex items-baseline justify-end gap-1">
@@ -523,10 +555,15 @@
       activeModel: 'ecmwf',
       chartTab: 'temp',
       data: { ecmwf: null, gfs: null, icon: null, ukmo: null, cma: null },
+      aqi: null,
+      flood: null,
       chartInstance: null,
       radarMap: null,
       radarMarker: null,
+      radarMode: 'live',
       radarFrames: [],
+      satFrames: [],
+      activeFrames: [],
       radarLayers: [],
       radarIdx: 0,
       radarTimer: null,
@@ -664,6 +701,31 @@
     // =========================================================================
     // 4. DATA FETCHING (5 MODELS IN PARALLEL)
     // =========================================================================
+    async function fetchAirQuality() {
+      const { lat, lon } = state.location;
+      const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&timezone=Asia%2FHo_Chi_Minh&current=us_aqi,pm2_5,pm10&hourly=us_aqi,pm2_5&forecast_days=2`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      return await res.json();
+    }
+
+    async function fetchFloodData() {
+      const { lat, lon } = state.location;
+      const url = `https://flood-api.open-meteo.com/v1/flood?latitude=${lat}&longitude=${lon}&daily=river_discharge,river_discharge_mean,river_discharge_max&forecast_days=7`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      return await res.json();
+    }
+
+    function getAQIMeta(aqi) {
+      if (aqi == null) return { label: '--', text: 'text-slate-400', dot: 'bg-slate-500' };
+      if (aqi <= 50)  return { label: 'Tốt', text: 'text-emerald-300', dot: 'bg-emerald-400' };
+      if (aqi <= 100) return { label: 'Trung bình', text: 'text-amber-300', dot: 'bg-amber-400' };
+      if (aqi <= 150) return { label: 'Kém (Nhạy cảm)', text: 'text-orange-300', dot: 'bg-orange-400' };
+      if (aqi <= 200) return { label: 'Xấu', text: 'text-rose-300', dot: 'bg-rose-500' };
+      return { label: 'Rất xấu', text: 'text-purple-300', dot: 'bg-purple-500' };
+    }
+
     async function fetchSingleModel(modelKey) {
       const { lat, lon } = state.location;
       const modelId = MODELS[modelKey].id;
@@ -695,10 +757,16 @@
         document.getElementById('dashboard').classList.add('hidden');
       }
 
-      const results = await Promise.allSettled(MODEL_KEYS.map(k => fetchSingleModel(k)));
+      const [modelResults, aqiRes, floodRes] = await Promise.all([
+        Promise.allSettled(MODEL_KEYS.map(k => fetchSingleModel(k))),
+        fetchAirQuality().catch(() => null),
+        fetchFloodData().catch(() => null),
+      ]);
       MODEL_KEYS.forEach((k, i) => {
-        state.data[k] = results[i].status === 'fulfilled' ? results[i].value : null;
+        state.data[k] = modelResults[i].status === 'fulfilled' ? modelResults[i].value : null;
       });
+      state.aqi = aqiRes;
+      state.flood = floodRes;
 
       refreshIcon.classList.remove('animate-spin');
       document.getElementById('loading-state').classList.add('hidden');
@@ -725,7 +793,7 @@
     // =========================================================================
     // 5. RUNNING SCORING
     // =========================================================================
-    function computeRunningScore({ temp, dewPoint, rain, rainProb, wind, uv }) {
+    function computeRunningScore({ temp, dewPoint, rain, rainProb, wind, uv, aqi }) {
       let score = 100;
       if (temp > 23) score -= (temp - 23) * 3.2;
       if (temp > 32) score -= (temp - 32) * 3.5;
@@ -739,6 +807,11 @@
       if (wind > 20) score -= (wind - 20) * 1.2;
       if (uv >= 6 && uv < 8) score -= 10;
       else if (uv >= 8) score -= 22;
+      if (aqi != null) {
+        if (aqi > 150) score -= 38;
+        else if (aqi > 100) score -= 18;
+        else if (aqi > 75) score -= 6;
+      }
       return Math.max(0, Math.min(100, Math.round(score)));
     }
 
@@ -749,8 +822,10 @@
       return { label: 'Hạn chế', badge: 'bg-rose-500/20 text-rose-300 border-rose-400/30', bar: 'from-rose-500 to-red-500', text: 'text-rose-400' };
     }
 
-    function getRunningAdvice({ temp, dewPoint, rain, uv }) {
+    function getRunningAdvice({ temp, dewPoint, rain, uv, aqi }) {
       const tips = [];
+      if (aqi != null && aqi > 150) tips.push(`Không khí đang ô nhiễm (AQI ${Math.round(aqi)}), nên chuyển sang chạy máy trong nhà hoặc giảm cường độ.`);
+      else if (aqi != null && aqi > 100) tips.push(`Bụi mịn hơi cao (AQI ${Math.round(aqi)}), nên chọn khung giờ sáng sớm hoặc tránh đường nhiều xe.`);
       if (temp < 16) tips.push('Mặc áo khoác gió nhẹ hoặc áo giữ nhiệt, khởi động kỹ 10 phút.');
       else if (temp <= 25 && dewPoint < 20) tips.push('Áo singlet/thun thoáng khí là đủ, điều kiện rất dễ giữ pace.');
       else tips.push('Trời khá nóng/oi, ưu tiên đồ siêu nhẹ và mang theo nước điện giải.');
@@ -818,15 +893,38 @@
       document.getElementById('m-rain-prob').textContent = `${Math.round(maxProb24)}%`;
       document.getElementById('m-rain-mm').textContent = `Tổng 24h: ${rain24.toFixed(1)} mm`;
 
-      const pres = c.pressure_msl ?? getFallbackHourlyVal('pressure_msl', curIdx);
-      document.getElementById('m-pressure').textContent = pres != null ? Math.round(pres) : '--';
-      document.getElementById('m-pressure-sub').textContent =
-        pres == null ? 'hPa' : pres < 1004 ? 'Áp thấp (hPa)' : pres > 1018 ? 'Áp cao (hPa)' : 'Ổn định (hPa)';
+      // AQI & PM2.5
+      const curAqi = state.aqi?.current?.us_aqi ?? null;
+      const curPm25 = state.aqi?.current?.pm2_5 ?? null;
+      const aqiMeta = getAQIMeta(curAqi);
+      document.getElementById('m-aqi').textContent = curAqi != null ? Math.round(curAqi) : '--';
+      const aqiLblEl = document.getElementById('m-aqi-label');
+      aqiLblEl.textContent = aqiMeta.label;
+      aqiLblEl.className = `text-xs font-semibold ${aqiMeta.text}`;
+      document.getElementById('m-aqi-dot').className = `inline-block w-2.5 h-2.5 rounded-full ${aqiMeta.dot}`;
+      document.getElementById('m-aqi-sub').textContent = curPm25 != null ? `PM2.5: ${curPm25.toFixed(1)} µg/m³` : 'PM2.5: -- µg/m³';
 
+      // Áp suất & UV
+      const pres = c.pressure_msl ?? getFallbackHourlyVal('pressure_msl', curIdx);
       const uv = getFallbackHourlyVal('uv_index', curIdx);
-      document.getElementById('m-uv').textContent = uv != null ? uv.toFixed(1) : '0';
-      document.getElementById('m-uv-sub').textContent =
-        uv == null || uv < 3 ? 'Thấp (An toàn)' : uv < 6 ? 'Trung bình' : uv < 8 ? 'Cao' : 'Rất cao';
+      document.getElementById('m-pressure').innerHTML = `${pres != null ? Math.round(pres) : '--'} <span class="text-xs font-normal text-slate-400">hPa</span>`;
+      const uvTxt = uv == null || uv < 3 ? 'Thấp' : uv < 6 ? 'TB' : uv < 8 ? 'Cao' : 'Rất cao';
+      document.getElementById('m-uv-sub').textContent = `UV: ${uv != null ? uv.toFixed(1) : '0'} (${uvTxt})`;
+
+      // Daily Briefing (Bản tin tóm tắt nhanh đầu ngày)
+      const tmrMax = primary.daily.temperature_2m_max[1];
+      const todayMaxVal = primary.daily.temperature_2m_max[0];
+      let trendStr = '';
+      if (tmrMax != null && todayMaxVal != null) {
+        const diff = Math.round(tmrMax - todayMaxVal);
+        if (diff <= -3) trendStr = ` Ngày mai trời chuyển lạnh hơn (giảm khoảng ${Math.abs(diff)}°C).`;
+        else if (diff >= 3) trendStr = ` Ngày mai trời ấm lên khoảng ${diff}°C.`;
+        else trendStr = ` Ngày mai nhiệt độ tương đương hôm nay.`;
+      }
+      const rainBrief = rain24 >= 5 ? `có mưa (${rain24.toFixed(1)} mm)` : rain24 >= 0.5 ? `có mưa nhẹ/phùn (${rain24.toFixed(1)} mm)` : 'ít mưa, khá khô ráo';
+      const aqiBrief = curAqi != null ? ` Không khí ${aqiMeta.label.toLowerCase()} (AQI ${Math.round(curAqi)}, PM2.5 ${curPm25 != null ? curPm25.toFixed(0) : '--'}).` : '';
+      document.getElementById('daily-briefing').textContent =
+        `${state.location.name} hiện ${Math.round(rawTemp)}°C (${getWMOText(c.weather_code).toLowerCase()}), độ ẩm ${hum}%, 24h tới ${rainBrief}.${aqiBrief}${trendStr}`;
     }
 
     function renderHazards(primary, curIdx) {
@@ -899,6 +997,40 @@
           badge: 'An toàn', title: '✅ Không có cảnh báo thời tiết nguy hiểm',
           desc: `Theo ECMWF, 48h tới chưa ghi nhận dấu hiệu bão, giông lốc hay không khí lạnh đột ngột (Áp suất thấp nhất ${Number.isFinite(minPres48) ? Math.round(minPres48) : '--'} hPa, gió giật tối đa ${Math.round(maxGust48)} km/h).`
         });
+      }
+
+      // Phân tích ngập úng 72h + Lưu lượng sông (Open-Meteo Flood API)
+      const rain72 = h.precipitation.slice(srcIdx, srcIdx + 72).reduce((a, b) => a + (b || 0), 0);
+      const peakRain1h = Math.max(...h.precipitation.slice(srcIdx, srcIdx + 48).map(v => v ?? 0));
+      const fd = state.flood?.daily;
+      let riverTxt = '';
+      let floodLevel = 'safe';
+      if (fd && fd.river_discharge?.length) {
+        const curQ = fd.river_discharge[0] ?? 0;
+        const maxQ = Math.max(...fd.river_discharge.filter(v => v != null));
+        const meanQ = fd.river_discharge_mean?.[0] ?? curQ;
+        if (maxQ > 0) {
+          const ratio = meanQ > 0 ? maxQ / meanQ : 1;
+          riverTxt = ` • Lưu lượng sông cao nhất 7 ngày: ${maxQ.toFixed(1)} m³/s`;
+          if (ratio >= 2.2 && maxQ > 50) floodLevel = 'danger';
+          else if (ratio >= 1.5 && maxQ > 30) floodLevel = 'watch';
+        }
+      }
+      if (rain72 >= 120 || peakRain1h >= 25) floodLevel = 'danger';
+      else if ((rain72 >= 60 || peakRain1h >= 12) && floodLevel === 'safe') floodLevel = 'watch';
+
+      const fDesc = document.getElementById('flood-desc');
+      const fBadge = document.getElementById('flood-badge');
+      fDesc.textContent = `Tổng mưa 72h: ${rain72.toFixed(1)} mm (đỉnh ${peakRain1h.toFixed(1)} mm/h)${riverTxt}`;
+      if (floodLevel === 'danger') {
+        fBadge.textContent = 'Nguy cơ ngập cao';
+        fBadge.className = 'self-start sm:self-auto text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border bg-rose-500/20 text-rose-300 border-rose-400/30 shrink-0';
+      } else if (floodLevel === 'watch') {
+        fBadge.textContent = 'Cần theo dõi';
+        fBadge.className = 'self-start sm:self-auto text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border bg-amber-500/20 text-amber-300 border-amber-400/30 shrink-0';
+      } else {
+        fBadge.textContent = 'Bình thường';
+        fBadge.className = 'self-start sm:self-auto text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border bg-emerald-500/20 text-emerald-300 border-emerald-400/30 shrink-0';
       }
 
       document.getElementById('hazard-alerts').innerHTML = alerts.map(a => `
@@ -1157,7 +1289,7 @@
       const uv = getFallbackHourlyVal('uv_index', curIdx) ?? 0;
 
       const curScore = computeRunningScore({
-        temp: rawTemp, dewPoint: dew, rain: c.precipitation ?? 0, rainProb, wind: c.wind_speed_10m ?? 0, uv,
+        temp: rawTemp, dewPoint: dew, rain: c.precipitation ?? 0, rainProb, wind: c.wind_speed_10m ?? 0, uv, aqi: state.aqi?.current?.us_aqi ?? null,
       });
       const meta = getRunningMeta(curScore);
 
@@ -1174,7 +1306,7 @@
       barEl.className = `h-full rounded-full bg-gradient-to-r transition-all duration-500 ${meta.bar}`;
 
       document.getElementById('run-advice').textContent = getRunningAdvice({
-        temp: rawTemp, dewPoint: dew, rain: c.precipitation ?? 0, uv,
+        temp: rawTemp, dewPoint: dew, rain: c.precipitation ?? 0, uv, aqi: state.aqi?.current?.us_aqi ?? null,
       });
 
       const slots = [];
@@ -1189,7 +1321,8 @@
         const rp = getFallbackHourlyVal('precipitation_probability', i) ?? 0;
         const w = primary.hourly.wind_speed_10m[i] ?? 0;
         const u = getFallbackHourlyVal('uv_index', i) ?? 0;
-        const sc = computeRunningScore({ temp: t, dewPoint: dp, rain: r, rainProb: rp, wind: w, uv: u });
+        const aqiHr = state.aqi?.hourly?.us_aqi?.[i] ?? state.aqi?.current?.us_aqi ?? null;
+        const sc = computeRunningScore({ temp: t, dewPoint: dp, rain: r, rainProb: rp, wind: w, uv: u, aqi: aqiHr });
         slots.push({ timeStr: `${String(h).padStart(2, '0')}:00`, day: i - curIdx >= 24 - new Date(primary.hourly.time[curIdx]).getHours() ? 'Mai' : 'Hôm nay', temp: Math.round(t), rain: r, score: sc });
       }
       slots.sort((a, b) => b.score - a.score);
@@ -1270,44 +1403,58 @@
       loadRainViewerFrames();
     }
 
+    let rvHost = 'https://tilecache.rainviewer.com';
     async function loadRainViewerFrames() {
       try {
         const res = await fetch('https://api.rainviewer.com/public/weather-maps.json');
         const json = await res.json();
-        const host = json.host || 'https://tilecache.rainviewer.com';
+        rvHost = json.host || 'https://tilecache.rainviewer.com';
         const past = json.radar?.past || [];
         const nowcast = json.radar?.nowcast || [];
         state.radarFrames = [...past, ...nowcast];
-        if (!state.radarFrames.length) return;
-
-        state.radarLayers.forEach(l => state.radarMap.removeLayer(l));
-        state.radarLayers = state.radarFrames.map(f =>
-          L.tileLayer(`${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, {
-            opacity: 0, zIndex: 10, maxNativeZoom: 7, maxZoom: 18
-          })
-        );
-
-        const slider = document.getElementById('radar-slider');
-        slider.max = state.radarFrames.length - 1;
-        state.radarIdx = Math.max(0, past.length - 1);
-        slider.value = state.radarIdx;
-        showRadarFrame(state.radarIdx);
+        state.satFrames = json.satellite?.infrared || [];
+        applyRadarModeLayers(state.radarMode === 'sat' ? 'sat' : 'live', past.length);
       } catch (e) {
         document.getElementById('radar-time').textContent = 'Lỗi tải radar';
       }
     }
 
+    function applyRadarModeLayers(mode, pastCount = null) {
+      if (!state.radarMap) return;
+      state.radarLayers.forEach(l => state.radarMap.removeLayer(l));
+      const isSat = mode === 'sat';
+      const frames = isSat ? state.satFrames : state.radarFrames;
+      state.activeFrames = frames;
+      if (!frames.length) {
+        document.getElementById('radar-time').textContent = 'Chưa có dữ liệu';
+        return;
+      }
+
+      state.radarLayers = frames.map(f => {
+        const url = isSat
+          ? `${rvHost}${f.path}/256/{z}/{x}/{y}/0/0_0.png`
+          : `${rvHost}${f.path}/256/{z}/{x}/{y}/2/1_1.png`;
+        return L.tileLayer(url, { opacity: 0, zIndex: 10, maxNativeZoom: 7, maxZoom: 18 });
+      });
+
+      const slider = document.getElementById('radar-slider');
+      slider.max = frames.length - 1;
+      state.radarIdx = (!isSat && pastCount != null) ? Math.max(0, pastCount - 1) : frames.length - 1;
+      slider.value = state.radarIdx;
+      showRadarFrame(state.radarIdx);
+    }
+
     function showRadarFrame(idx) {
-      if (!state.radarFrames.length || !state.radarMap) return;
+      if (!state.activeFrames.length || !state.radarMap) return;
       state.radarLayers.forEach((layer, i) => {
         if (i === idx) {
           if (!state.radarMap.hasLayer(layer)) layer.addTo(state.radarMap);
-          layer.setOpacity(0.68);
+          layer.setOpacity(state.radarMode === 'sat' ? 0.62 : 0.68);
         } else if (state.radarMap.hasLayer(layer)) {
           layer.setOpacity(0);
         }
       });
-      const ts = state.radarFrames[idx].time * 1000;
+      const ts = state.activeFrames[idx].time * 1000;
       const d = new Date(ts);
       const isFuture = ts > Date.now();
       document.getElementById('radar-time').textContent =
@@ -1335,13 +1482,23 @@
     }
 
     function switchRadarTab(tab) {
-      const isLive = tab === 'live';
-      document.getElementById('tab-radar-live').className = `px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${isLive ? 'bg-sky-500/25 text-sky-200' : 'text-slate-400 hover:text-slate-200'}`;
-      document.getElementById('tab-radar-windy').className = `px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${!isLive ? 'bg-sky-500/25 text-sky-200' : 'text-slate-400 hover:text-slate-200'}`;
-      document.getElementById('radar-live-panel').classList.toggle('hidden', !isLive);
-      document.getElementById('windy-wrap').classList.toggle('hidden', isLive);
-      if (!isLive) loadWindyIframe();
-      else if (state.radarMap) setTimeout(() => state.radarMap.invalidateSize(), 100);
+      state.radarMode = tab;
+      ['live', 'sat', 'windy'].forEach(t => {
+        document.getElementById(`tab-radar-${t}`).className = `px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+          t === tab ? 'bg-sky-500/25 text-sky-200' : 'text-slate-400 hover:text-slate-200'
+        }`;
+      });
+      const isWindy = tab === 'windy';
+      document.getElementById('radar-live-panel').classList.toggle('hidden', isWindy);
+      document.getElementById('windy-wrap').classList.toggle('hidden', !isWindy);
+      if (isWindy) {
+        loadWindyIframe();
+      } else {
+        if (state.radarMap) {
+          applyRadarModeLayers(tab);
+          setTimeout(() => state.radarMap.invalidateSize(), 100);
+        }
+      }
     }
 
     document.getElementById('btn-radar-play').addEventListener('click', () => {
@@ -1353,7 +1510,7 @@
       } else {
         btn.textContent = '⏸ Dừng';
         state.radarTimer = setInterval(() => {
-          state.radarIdx = (state.radarIdx + 1) % Math.max(1, state.radarFrames.length);
+          state.radarIdx = (state.radarIdx + 1) % Math.max(1, state.activeFrames.length);
           document.getElementById('radar-slider').value = state.radarIdx;
           showRadarFrame(state.radarIdx);
         }, 650);
