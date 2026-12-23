@@ -299,34 +299,41 @@
         <div id="hourly-strip" class="flex gap-2.5 overflow-x-auto scroll-thin pb-2"></div>
       </section>
 
-      <!-- Section 4: Radar & Bản đồ thời tiết -->
+      <!-- Section 4: Radar & Bản đồ thời tiết (Windy ECMWF Đa Lớp Trực Quan) -->
       <section class="glass rounded-3xl p-5 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <span>📡</span> Radar Mưa &amp; Bản đồ Gió / Bão
+              <span>📡</span> Radar &amp; Bản đồ Động (ECMWF)
             </h2>
-            <p class="text-xs text-slate-400 mt-0.5">Theo dõi mây mưa trực tiếp (RainViewer) và bản đồ bão/gió (ECMWF)</p>
+            <p class="text-xs text-slate-400 mt-0.5">Bản đồ tương tác trực quan: Mưa, Mây, Gió/Bão, Không khí lạnh &amp; Radar thực tế</p>
           </div>
-          <div class="inline-flex p-1 rounded-2xl bg-slate-900/80 border border-slate-700/60 self-start sm:self-auto flex-wrap">
-            <button id="tab-radar-live" onclick="switchRadarTab('live')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-sky-500/25 text-sky-200">🌧️ Radar Mưa</button>
-            <button id="tab-radar-sat" onclick="switchRadarTab('sat')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200">🛰️ Mây Vệ tinh</button>
-            <button id="tab-radar-windy" onclick="switchRadarTab('windy')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200">🌀 Gió / Bão (ECMWF)</button>
+          <!-- 5 Lớp bản đồ khác biệt rõ rệt -->
+          <div class="inline-flex p-1 rounded-2xl bg-slate-900/80 border border-slate-700/60 self-start lg:self-auto overflow-x-auto scroll-thin max-w-full">
+            <button id="tab-map-rain" onclick="switchMapLayer('rain')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-sky-500/25 text-sky-200 whitespace-nowrap">🌧️ Mưa &amp; Giông</button>
+            <button id="tab-map-clouds" onclick="switchMapLayer('clouds')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200 whitespace-nowrap">☁️ Mây</button>
+            <button id="tab-map-wind" onclick="switchMapLayer('wind')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200 whitespace-nowrap">🌀 Gió &amp; Bão</button>
+            <button id="tab-map-temp" onclick="switchMapLayer('temp')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200 whitespace-nowrap">❄️ Không khí lạnh</button>
+            <button id="tab-map-radar" onclick="switchMapLayer('radar')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200 whitespace-nowrap">📡 Radar Live</button>
           </div>
         </div>
 
-        <div class="rounded-2xl overflow-hidden border border-slate-700/50 bg-slate-950/70">
-          <div id="radar-live-panel">
-            <div id="radar-map" class="w-full h-72 sm:h-80"></div>
-            <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 border-t border-slate-800 bg-slate-900/80">
-              <button id="btn-radar-play" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-xs font-semibold text-sky-200 transition">▶ Chạy</button>
-              <input type="range" id="radar-slider" min="0" max="0" value="0" class="flex-1 accent-sky-400 cursor-pointer" />
-              <span id="radar-time" class="text-xs text-slate-300 font-mono min-w-[85px] text-right">Đang tải...</span>
-            </div>
+        <!-- Khung bản đồ lớn, sắc nét -->
+        <div id="map-frame-box" class="rounded-2xl overflow-hidden border border-slate-700/60 bg-slate-950/80 relative transition-all duration-300 h-[380px] sm:h-[460px]">
+          <iframe id="windy-iframe" class="w-full h-full border-0" title="Windy ECMWF Live Map"></iframe>
+        </div>
+
+        <!-- Thanh chọn góc nhìn nhanh (Khu vực / Miền Bắc / Biển Đông) + Phóng to -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs text-slate-400 mr-1">Góc nhìn:</span>
+            <button id="scope-local" onclick="switchMapScope('local')" class="px-3 py-1.5 rounded-xl text-xs font-medium transition bg-sky-500/20 text-sky-200 border border-sky-400/40">📍 Khu vực này</button>
+            <button id="scope-north" onclick="switchMapScope('north')" class="px-3 py-1.5 rounded-xl text-xs font-medium transition glass-soft text-slate-300 hover:text-white">🗺️ Miền Bắc</button>
+            <button id="scope-sea" onclick="switchMapScope('sea')" class="px-3 py-1.5 rounded-xl text-xs font-medium transition glass-soft text-slate-300 hover:text-white">🌊 Biển Đông (Bão)</button>
           </div>
-          <div id="windy-wrap" class="hidden w-full h-80 sm:h-96">
-            <iframe id="windy-iframe" class="w-full h-full border-0" loading="lazy" title="Windy ECMWF Map"></iframe>
-          </div>
+          <button id="btn-map-expand" onclick="toggleMapHeight()" class="px-3 py-1.5 rounded-xl text-xs font-medium glass-soft text-slate-300 hover:text-white transition">
+            ⤢ Mở rộng khung
+          </button>
         </div>
       </section>
 
@@ -468,7 +475,7 @@
     </main>
 
     <footer class="text-center text-xs text-slate-500 pt-2">
-      Dữ liệu thời tiết thời gian thực từ <a href="https://open-meteo.com/" target="_blank" class="text-sky-400 hover:underline">Open-Meteo API</a> (ECMWF, GFS, DWD ICON, UKMO, CMA) • Radar: RainViewer &amp; Windy
+      Dữ liệu thời tiết thời gian thực từ <a href="https://open-meteo.com/" target="_blank" class="text-sky-400 hover:underline">Open-Meteo API</a> (ECMWF, GFS, DWD ICON, UKMO, CMA) • Bản đồ động: Windy (ECMWF)
     </footer>
   </div>
 
@@ -558,16 +565,10 @@
       aqi: null,
       flood: null,
       chartInstance: null,
-      radarMap: null,
-      radarMarker: null,
-      radarMode: 'live',
-      radarFrames: [],
-      satFrames: [],
-      activeFrames: [],
-      radarLayers: [],
-      radarIdx: 0,
-      radarTimer: null,
-      windyLoadedFor: null,
+      mapLayer: 'rain',
+      mapScope: 'local',
+      mapExpanded: false,
+      windyLoadedKey: null,
       pickerMap: null,
       pickerMarker: null,
       pickedPoint: null,
@@ -1383,144 +1384,70 @@
     }
 
     // =========================================================================
-    // 7. RADAR (OpenStreetMap Free Dark Basemap + RainViewer maxNativeZoom 7)
+    // 7. RADAR & BẢN ĐỒ ĐỘNG WINDY (ECMWF ĐA LỚP)
     // =========================================================================
-    function initRadarMap() {
-      if (state.radarMap || typeof L === 'undefined') return;
-      state.radarMap = L.map('radar-map', { zoomControl: true, attributionControl: true })
-        .setView([state.location.lat, state.location.lon], 7);
-
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 18,
-        className: 'dark-basemap',
-        attribution: '&copy; OpenStreetMap • RainViewer'
-      }).addTo(state.radarMap);
-
-      state.radarMarker = L.circleMarker([state.location.lat, state.location.lon], {
-        radius: 6, color: '#000', weight: 2, fillColor: '#f59e0b', fillOpacity: 1
-      }).addTo(state.radarMap);
-
-      loadRainViewerFrames();
+    function getMapViewParams() {
+      if (state.mapScope === 'north') return { lat: 21.35, lon: 105.85, zoom: 6 };
+      if (state.mapScope === 'sea')   return { lat: 16.50, lon: 111.50, zoom: 5 };
+      return { lat: state.location.lat, lon: state.location.lon, zoom: 8 };
     }
 
-    let rvHost = 'https://tilecache.rainviewer.com';
-    async function loadRainViewerFrames() {
-      try {
-        const res = await fetch('https://api.rainviewer.com/public/weather-maps.json');
-        const json = await res.json();
-        rvHost = json.host || 'https://tilecache.rainviewer.com';
-        const past = json.radar?.past || [];
-        const nowcast = json.radar?.nowcast || [];
-        state.radarFrames = [...past, ...nowcast];
-        state.satFrames = json.satellite?.infrared || [];
-        applyRadarModeLayers(state.radarMode === 'sat' ? 'sat' : 'live', past.length);
-      } catch (e) {
-        document.getElementById('radar-time').textContent = 'Lỗi tải radar';
-      }
+    function updateRadarCenter(forceReload = false) {
+      const { lat, lon, zoom } = getMapViewParams();
+      const product = state.mapLayer === 'radar' ? 'radar' : 'ecmwf';
+      const key = `${state.mapLayer}_${state.mapScope}_${lat.toFixed(2)}_${lon.toFixed(2)}`;
+      if (!forceReload && state.windyLoadedKey === key) return;
+      state.windyLoadedKey = key;
+
+      const iframe = document.getElementById('windy-iframe');
+      iframe.src =
+        `https://embed.windy.com/embed2.html?lat=${lat}&lon=${lon}&detailLat=${state.location.lat}&detailLon=${state.location.lon}` +
+        `&width=800&height=460&zoom=${zoom}&level=surface&overlay=${state.mapLayer}&product=${product}` +
+        `&menu=&message=true&marker=true&calendar=now&pressure=true&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1`;
     }
 
-    function applyRadarModeLayers(mode, pastCount = null) {
-      if (!state.radarMap) return;
-      state.radarLayers.forEach(l => state.radarMap.removeLayer(l));
-      const isSat = mode === 'sat';
-      const frames = isSat ? state.satFrames : state.radarFrames;
-      state.activeFrames = frames;
-      if (!frames.length) {
-        document.getElementById('radar-time').textContent = 'Chưa có dữ liệu';
-        return;
-      }
-
-      state.radarLayers = frames.map(f => {
-        const url = isSat
-          ? `${rvHost}${f.path}/256/{z}/{x}/{y}/0/0_0.png`
-          : `${rvHost}${f.path}/256/{z}/{x}/{y}/2/1_1.png`;
-        return L.tileLayer(url, { opacity: 0, zIndex: 10, maxNativeZoom: 7, maxZoom: 18 });
-      });
-
-      const slider = document.getElementById('radar-slider');
-      slider.max = frames.length - 1;
-      state.radarIdx = (!isSat && pastCount != null) ? Math.max(0, pastCount - 1) : frames.length - 1;
-      slider.value = state.radarIdx;
-      showRadarFrame(state.radarIdx);
-    }
-
-    function showRadarFrame(idx) {
-      if (!state.activeFrames.length || !state.radarMap) return;
-      state.radarLayers.forEach((layer, i) => {
-        if (i === idx) {
-          if (!state.radarMap.hasLayer(layer)) layer.addTo(state.radarMap);
-          layer.setOpacity(state.radarMode === 'sat' ? 0.62 : 0.68);
-        } else if (state.radarMap.hasLayer(layer)) {
-          layer.setOpacity(0);
-        }
-      });
-      const ts = state.activeFrames[idx].time * 1000;
-      const d = new Date(ts);
-      const isFuture = ts > Date.now();
-      document.getElementById('radar-time').textContent =
-        `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}${isFuture ? ' (Dự báo)' : ''}`;
-    }
-
-    function updateRadarCenter() {
-      initRadarMap();
-      if (state.radarMap) {
-        state.radarMap.setView([state.location.lat, state.location.lon], 7);
-        if (state.radarMarker) state.radarMarker.setLatLng([state.location.lat, state.location.lon]);
-        setTimeout(() => state.radarMap.invalidateSize(), 150);
-      }
-      if (!document.getElementById('windy-wrap').classList.contains('hidden')) {
-        loadWindyIframe();
-      }
-    }
-
-    function loadWindyIframe() {
-      const key = `${state.location.lat.toFixed(3)},${state.location.lon.toFixed(3)}`;
-      if (state.windyLoadedFor === key) return;
-      state.windyLoadedFor = key;
-      document.getElementById('windy-iframe').src =
-        `https://embed.windy.com/embed2.html?lat=${state.location.lat}&lon=${state.location.lon}&detailLat=${state.location.lat}&detailLon=${state.location.lon}&width=650&height=380&zoom=7&level=surface&overlay=wind&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=true&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C`;
-    }
-
-    function switchRadarTab(tab) {
-      state.radarMode = tab;
-      ['live', 'sat', 'windy'].forEach(t => {
-        document.getElementById(`tab-radar-${t}`).className = `px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-          t === tab ? 'bg-sky-500/25 text-sky-200' : 'text-slate-400 hover:text-slate-200'
+    function switchMapLayer(layer) {
+      state.mapLayer = layer;
+      ['rain', 'clouds', 'wind', 'temp', 'radar'].forEach(l => {
+        const el = document.getElementById(`tab-map-${l}`);
+        if (!el) return;
+        el.className = `px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${
+          l === layer ? 'bg-sky-500/25 text-sky-200' : 'text-slate-400 hover:text-slate-200'
         }`;
       });
-      const isWindy = tab === 'windy';
-      document.getElementById('radar-live-panel').classList.toggle('hidden', isWindy);
-      document.getElementById('windy-wrap').classList.toggle('hidden', !isWindy);
-      if (isWindy) {
-        loadWindyIframe();
-      } else {
-        if (state.radarMap) {
-          applyRadarModeLayers(tab);
-          setTimeout(() => state.radarMap.invalidateSize(), 100);
-        }
+      // Tự động mở rộng góc nhìn khi xem Không khí lạnh hoặc Bão nếu đang ở zoom sát
+      if (layer === 'temp' && state.mapScope === 'local') {
+        switchMapScope('north', false);
       }
+      updateRadarCenter(true);
     }
 
-    document.getElementById('btn-radar-play').addEventListener('click', () => {
-      const btn = document.getElementById('btn-radar-play');
-      if (state.radarTimer) {
-        clearInterval(state.radarTimer);
-        state.radarTimer = null;
-        btn.textContent = '▶ Chạy';
-      } else {
-        btn.textContent = '⏸ Dừng';
-        state.radarTimer = setInterval(() => {
-          state.radarIdx = (state.radarIdx + 1) % Math.max(1, state.activeFrames.length);
-          document.getElementById('radar-slider').value = state.radarIdx;
-          showRadarFrame(state.radarIdx);
-        }, 650);
-      }
-    });
+    function switchMapScope(scope, triggerReload = true) {
+      state.mapScope = scope;
+      ['local', 'north', 'sea'].forEach(s => {
+        const el = document.getElementById(`scope-${s}`);
+        if (!el) return;
+        el.className = `px-3 py-1.5 rounded-xl text-xs font-medium transition ${
+          s === scope
+            ? 'bg-sky-500/20 text-sky-200 border border-sky-400/40'
+            : 'glass-soft text-slate-300 hover:text-white'
+        }`;
+      });
+      if (triggerReload) updateRadarCenter(true);
+    }
 
-    document.getElementById('radar-slider').addEventListener('input', (e) => {
-      state.radarIdx = Number(e.target.value);
-      showRadarFrame(state.radarIdx);
-    });
+    function toggleMapHeight() {
+      state.mapExpanded = !state.mapExpanded;
+      const box = document.getElementById('map-frame-box');
+      const btn = document.getElementById('btn-map-expand');
+      if (state.mapExpanded) {
+        box.className = 'rounded-2xl overflow-hidden border border-slate-700/60 bg-slate-950/80 relative transition-all duration-300 h-[560px] sm:h-[680px]';
+        btn.textContent = '⤡ Thu gọn khung';
+      } else {
+        box.className = 'rounded-2xl overflow-hidden border border-slate-700/60 bg-slate-950/80 relative transition-all duration-300 h-[380px] sm:h-[460px]';
+        btn.textContent = '⤢ Mở rộng khung';
+      }
+    }
 
     // =========================================================================
     // 8. LOCATION MANAGEMENT (AUTO-GPS ON START + EASY DELETE)
